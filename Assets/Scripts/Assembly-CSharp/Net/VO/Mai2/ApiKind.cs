@@ -1,0 +1,33 @@
+namespace Net.VO.Mai2
+{
+	public enum ApiKind
+	{
+		GetUserDataApi,
+		GetUserCharacterApi,
+		GetUserItemApi,
+		GetUserFavoriteApi,
+		GetUserGhostApi,
+		GetUserMapApi,
+		GetUserLoginBonusApi,
+		GetUserRegionApi,
+		GetUserRecommendRateMusicApi,
+		GetUserRecommendSelectMusicApi,
+		GetUserOptionApi,
+		GetUserExtendApi,
+		GetUserRatingApi,
+		GetUserMusicApi,
+		GetUserPortraitApi,
+		GetUserActivityApi,
+		GetUserFavoriteItemApi,
+		GetUserRivalDataApi,
+		GetUserRivalMusicApi,
+		GetUserMissionDataApi,
+		GetUserFriendBonusApi,
+		GetUserIntimateApi,
+		GetUserShopStockApi,
+		GetUserKaleidxScopeApi,
+		UploadUserPlaylogListApi,
+		UpsertUserAllApi,
+		ENUM_MAX
+	}
+}

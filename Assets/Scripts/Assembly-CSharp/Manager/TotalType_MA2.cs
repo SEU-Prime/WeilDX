@@ -1,0 +1,37 @@
+namespace Manager
+{
+	public enum TotalType_MA2
+	{
+		REC_TAP,
+		REC_BRK,
+		REC_XTP,
+		REC_HLD,
+		REC_XHO,
+		REC_STR,
+		REC_BST,
+		REC_XST,
+		REC_TTP,
+		REC_THO,
+		REC_SLD,
+		REC_ALL,
+		NUM_TAP,
+		NUM_BRK,
+		NUM_HLD,
+		NUM_SLD,
+		NUM_ALL,
+		JUDGE_TAP,
+		JUDGE_HLD,
+		JUDGE_SLD,
+		JUDGE_ALL,
+		EACHPAIRS,
+		SCR_TAP,
+		SCR_BRK,
+		SCR_HLD,
+		SCR_SLD,
+		SCR_ALL,
+		SCR_S,
+		SCR_SS,
+		RAT_ACV,
+		MAX
+	}
+}

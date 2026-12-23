@@ -1,0 +1,119 @@
+namespace DB
+{
+	public static class TestmodeDebugSoundtestIDEnum
+	{
+		private static readonly TestmodeDebugSoundtestTableRecord[] records = new TestmodeDebugSoundtestTableRecord[22]
+		{
+			new TestmodeDebugSoundtestTableRecord(0, "Title0", "デバッグ：サウンドテスト", ""),
+			new TestmodeDebugSoundtestTableRecord(1, "Label00", "SE", ""),
+			new TestmodeDebugSoundtestTableRecord(2, "Label01", "戻る", ""),
+			new TestmodeDebugSoundtestTableRecord(3, "Label02", "進む", ""),
+			new TestmodeDebugSoundtestTableRecord(4, "Label03", "再生", ""),
+			new TestmodeDebugSoundtestTableRecord(5, "Label04", "停止", ""),
+			new TestmodeDebugSoundtestTableRecord(6, "Label05", "VOICE", ""),
+			new TestmodeDebugSoundtestTableRecord(7, "Label06", "戻る", ""),
+			new TestmodeDebugSoundtestTableRecord(8, "Label07", "進む", ""),
+			new TestmodeDebugSoundtestTableRecord(9, "Label08", "再生", ""),
+			new TestmodeDebugSoundtestTableRecord(10, "Label09", "P_VOICE", ""),
+			new TestmodeDebugSoundtestTableRecord(11, "Label10", "戻る", ""),
+			new TestmodeDebugSoundtestTableRecord(12, "Label11", "進む", ""),
+			new TestmodeDebugSoundtestTableRecord(13, "Label12", "再生", ""),
+			new TestmodeDebugSoundtestTableRecord(14, "Label13", "パートナー", ""),
+			new TestmodeDebugSoundtestTableRecord(15, "Label14", "戻る", ""),
+			new TestmodeDebugSoundtestTableRecord(16, "Label15", "進む", ""),
+			new TestmodeDebugSoundtestTableRecord(17, "Label16", "楽曲", ""),
+			new TestmodeDebugSoundtestTableRecord(18, "Label17", "戻る", ""),
+			new TestmodeDebugSoundtestTableRecord(19, "Label18", "進む", ""),
+			new TestmodeDebugSoundtestTableRecord(20, "Label19", "再生", ""),
+			new TestmodeDebugSoundtestTableRecord(21, "Label20", "終了", "")
+		};
+
+		public static bool IsActive(this TestmodeDebugSoundtestID self)
+		{
+			if (self >= TestmodeDebugSoundtestID.Title0 && self < TestmodeDebugSoundtestID.End)
+			{
+				return self != TestmodeDebugSoundtestID.Title0;
+			}
+			return false;
+		}
+
+		public static bool IsValid(this TestmodeDebugSoundtestID self)
+		{
+			if (self >= TestmodeDebugSoundtestID.Title0)
+			{
+				return self < TestmodeDebugSoundtestID.End;
+			}
+			return false;
+		}
+
+		public static void Clamp(this TestmodeDebugSoundtestID self)
+		{
+			if (self < TestmodeDebugSoundtestID.Title0)
+			{
+				self = TestmodeDebugSoundtestID.Title0;
+			}
+			else if ((int)self >= GetEnd())
+			{
+				self = (TestmodeDebugSoundtestID)GetEnd();
+			}
+		}
+
+		public static int GetEnd(this TestmodeDebugSoundtestID self)
+		{
+			return GetEnd();
+		}
+
+		public static TestmodeDebugSoundtestID FindID(string enumName)
+		{
+			for (TestmodeDebugSoundtestID testmodeDebugSoundtestID = TestmodeDebugSoundtestID.Title0; testmodeDebugSoundtestID < TestmodeDebugSoundtestID.End; testmodeDebugSoundtestID++)
+			{
+				if (testmodeDebugSoundtestID.GetEnumName() == enumName)
+				{
+					return testmodeDebugSoundtestID;
+				}
+			}
+			return TestmodeDebugSoundtestID.Invalid;
+		}
+
+		public static int GetEnd()
+		{
+			return records.Length;
+		}
+
+		public static int GetEnumValue(this TestmodeDebugSoundtestID self)
+		{
+			if (self.IsValid())
+			{
+				return records[(int)self].EnumValue;
+			}
+			return 0;
+		}
+
+		public static string GetEnumName(this TestmodeDebugSoundtestID self)
+		{
+			if (self.IsValid())
+			{
+				return records[(int)self].EnumName;
+			}
+			return "";
+		}
+
+		public static string GetName(this TestmodeDebugSoundtestID self)
+		{
+			if (self.IsValid())
+			{
+				return records[(int)self].Name;
+			}
+			return "";
+		}
+
+		public static string GetNameEx(this TestmodeDebugSoundtestID self)
+		{
+			if (self.IsValid())
+			{
+				return records[(int)self].NameEx;
+			}
+			return "";
+		}
+	}
+}
