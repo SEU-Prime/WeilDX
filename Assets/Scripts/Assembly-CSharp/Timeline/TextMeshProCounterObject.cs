@@ -69,6 +69,8 @@ namespace Timeline
 			_fromValue = fromt;
 			_toValue = to;
 			_isZeroPlus = isZeroPlus;
+			_isSkip = false;
+			UpdateScore(0f);
 		}
 
 		public void SetColor(Color color)

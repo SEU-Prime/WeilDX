@@ -178,7 +178,21 @@ namespace Monitor.MusicSelect
 		public void SetValue(string value, string details, Sprite optionSprite)
 		{
 			_valueText.text = value;
-			if (_valueDetailsText != null) _valueDetailsText.text = details;
+			if (_valueDetailsText != null)
+			{
+				// Split the 75-unit value panel into a value row and a hint row.
+				bool hint = !string.IsNullOrWhiteSpace(details);
+				_valueDetailsText.text = hint ? details : string.Empty;
+				_valueDetailsText.enableAutoSizing = true;
+				_valueDetailsText.fontSizeMin = 10f;
+				_valueDetailsText.fontSizeMax = 14f;
+				_valueDetailsText.alignment = TextAlignmentOptions.Center;
+				_valueDetailsText.color = UnityEngine.Color.white;
+				var label = _valueDetailsText.rectTransform;
+				label.sizeDelta = new UnityEngine.Vector2(250f, 20f);
+				label.anchoredPosition = new UnityEngine.Vector2(0f, -105f);
+				_valueText.rectTransform.anchoredPosition = new UnityEngine.Vector2(0f, hint ? 10f : -2f);
+			}
 			_optionValueImage.sprite = optionSprite;
 			_optionValueImage.SetNativeSize();
 		}

@@ -333,6 +333,34 @@ public class ResultTimelineManager : MonoBehaviour
 		_isSkippable = false;
 	}
 
+	// The exported clips lost their ExposedReference keys. Keep bindings per director.
+	public void BindResultCounters(Func<string, global::Timeline.TimeControlBaseObject> resolve)
+	{
+		var timeline = _director.playableAsset as TimelineAsset;
+		if (!timeline) return;
+		var bound = new HashSet<string>();
+		void Bind(TrackAsset track)
+		{
+			var target = resolve(track.name);
+			if (target != null)
+			{
+				foreach (var clip in track.GetClips())
+				{
+					if (!(clip.asset is global::Timeline.TimeControlAsset asset)) continue;
+					if (asset.TargetObject != null || asset.Target.Resolve(_director) != null) continue;
+					asset.Target.exposedName = new PropertyName("Weil.Result.UI." + track.name);
+					_director.SetReferenceValue(asset.Target.exposedName, target);
+					bound.Add(track.name);
+				}
+			}
+			foreach (var child in track.GetChildTracks()) Bind(child);
+		}
+		// Recheck after the first insertion: the imported reference table can drop its first key.
+		foreach (var root in timeline.GetRootTracks()) Bind(root);
+		foreach (var root in timeline.GetRootTracks()) Bind(root);
+		UnityEngine.Debug.Log("[ResultBinding] player=" + _playerIndex + " restored=" + bound.Count);
+	}
+
 	public void Interpretation()
 	{
 		BindTimeline();

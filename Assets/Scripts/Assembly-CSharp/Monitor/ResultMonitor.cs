@@ -342,6 +342,12 @@ namespace Monitor
 			_resultButtonController.Initialize(playerIndex);
 			string path = "Process/Result/Timelines/Result0" + (playerIndex + 1);
 			_timelineManager.Initialize(playerIndex, Resources.Load<PlayableAsset>(path));
+			_timelineManager.BindResultCounters(track =>
+			{
+				if (track == "AchievementCount") return _counterObject;
+				if (track == "SplitFlapDisplayTrack") return _ratingDirecting;
+				return _scoreBoardDisplay.CounterFor(track);
+			});
 			_kopResultWindow.gameObject.SetActive(value: false);
 			InitRivalScore();
 			_counterObject.ResultInitialize();
@@ -584,6 +590,17 @@ namespace Monitor
 			string text = trakcNumber.ToString("00");
 			_trackNumberCounter.ChangeText(text);
 			_outlineTrackNumberCounter.ChangeText(text);
+			// Keep the cropped Chinese title at its native aspect; leave both digits together.
+			var title = _trackNumberCounter.transform.parent.GetComponent<Image>();
+			if (title && title.sprite && title.sprite.name == "UI_RSL_Text_TRACK")
+			{
+				title.preserveAspect = true;
+				var number = _trackNumberCounter.rectTransform;
+				var pos = number.anchoredPosition;
+				pos.x = title.rectTransform.rect.height * title.sprite.rect.width /
+					(2f * title.sprite.rect.height) + number.rect.width * 0.5f + 3f;
+				number.anchoredPosition = _outlineTrackNumberCounter.rectTransform.anchoredPosition = pos;
+			}
 			if (GameManager.IsKaleidxScopeMode)
 			{
 				_longMusicObject.SetActive(value: false);
@@ -798,6 +815,7 @@ namespace Monitor
 			string arg = ((arrowState == 0) ? "+" : "");
 			_dxRatingDirection = arrowState;
 			_dxDiffText.text = $"{arg}{diff}";
+			_dxDiffText.alpha = diff == 0 ? 0f : 1f;
 			_timelineManager.SetDXRatingUP(arrowState == 0, isColorChange, OnChangeRateUP);
 		}
 
@@ -821,6 +839,12 @@ namespace Monitor
 		{
 			_dxRatingText.ChangeText($"{_changeRate,5}");
 			_dxRatingBackground.sprite = _changeRateSprite;
+			if (_dxDiffText && _dxDiffText.text != "0")
+			{
+				_dxDiffText.transform.parent.gameObject.SetActive(true);
+				_dxDiffText.alpha = 1f;
+				_dxDiffText.SetAllDirty();
+			}
 		}
 
 		public void SetDxScore(uint dxScore, int fluctuation, int dxMax, DeluxcorerankrateID dxRank)

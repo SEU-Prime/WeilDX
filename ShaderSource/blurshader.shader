@@ -38,20 +38,23 @@ Shader "Custom/BlurShader" {
             struct Output {
                 float4 pos : SV_POSITION;
                 float4 uvPos : TEXCOORD0;
+                float4 grab : TEXCOORD1;
                 fixed4 color : COLOR;
             };
             Output vert(appdata_full v) {
                 Output o;
                 o.pos = UnityObjectToClipPos(v.vertex);
+                o.grab = ComputeGrabScreenPos(o.pos);
                 o.uvPos = float4(v.texcoord.xy, v.vertex.xy);
                 o.color = v.color;
                 return o;
             }
             half4 frag(Output i) : SV_Target {
-                // Pixel coordinates include the offset of the cabinet's camera viewport.
+                // GrabPass captures the camera viewport, not the surrounding letterbox.
                 float2 pixel = abs(_SDGBBlurSource_TexelSize.xy);
-                float2 uv = i.pos.xy * pixel;
+                float2 uv = i.grab.xy / i.grab.w;
                 float2 d = pixel * (12.0 * saturate(_BlurIntensity));
+                uv = clamp(uv, d + 0.5 * pixel, 1.0 - d - 0.5 * pixel);
                 half3 sum = 4 * tex2D(_SDGBBlurSource, uv).rgb;
                 sum += 2 * (tex2D(_SDGBBlurSource,uv+float2(d.x,0)).rgb + tex2D(_SDGBBlurSource,uv-float2(d.x,0)).rgb);
                 sum += 2 * (tex2D(_SDGBBlurSource,uv+float2(0,d.y)).rgb + tex2D(_SDGBBlurSource,uv-float2(0,d.y)).rgb);

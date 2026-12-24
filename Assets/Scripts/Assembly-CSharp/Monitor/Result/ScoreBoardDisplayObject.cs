@@ -79,6 +79,18 @@ namespace Monitor.Result
 			_rankOrder.ChangeSprite(rankIndex);
 		}
 
+		internal TimeControlBaseObject CounterFor(string track)
+		{
+			switch (track)
+			{
+				case "ComboCounter": return _comboText;
+				case "SyncCounter": return _syncText;
+				case "DxScoreCounter": return _dxScoreCounter;
+				case "DXDiff": return _dxDiffScoreCounter;
+				default: return null;
+			}
+		}
+
 		public void SetCombo(uint currentCombo, uint maxCombo)
 		{
 			_comboText.SetCountData(0, (int)currentCombo);

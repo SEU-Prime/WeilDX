@@ -57,6 +57,9 @@ namespace Timeline
 
 		public void ResultInitialize()
 		{
+			// Bind before the first state transition, even for D -> D results.
+			RestoreUpperCounter();
+			_state = -1;
 			UpdateScore(0f, _utageDoublePlayerScore);
 			ChangeCounter();
 		}
@@ -187,6 +190,22 @@ namespace Timeline
 
 		private void ChangeCounter()
 		{
+			// Exported three-layer counters have no fourth font layer or serialized palette.
+			if (_rateIntegerCounter?.Length == 3 && _rateDecimal12Counter?.Length == 3 &&
+				_rateDecimal34Counter?.Length == 3 && _state >= 0 && _state <= 2)
+			{
+				if (!_parsentImage) _parsentImage = transform.Find("IMG_Parsent")?.GetComponent<MultipleImage>();
+				if (_parsentImage && _parsentImage.MultiSprites.Count > _state) _parsentImage.ChangeSprite(_state);
+				var integers = CommonPrefab.GetAchieveIntSprites(_state);
+				var decimals = CommonPrefab.GetAchieveDecimalSprites(_state);
+				if (integers != null && integers.Length > 0) _rateIntegerCounter[2]?.SetSpriteSheet(integers);
+				if (decimals != null && decimals.Length > 0)
+				{
+					_rateDecimal12Counter[2]?.SetSpriteSheet(decimals);
+					_rateDecimal34Counter[2]?.SetSpriteSheet(decimals);
+				}
+				return;
+			}
 			if (_parsentImage == null || _fontDatas == null || _state < 0 || _state >= _fontDatas.Length ||
 				_rateIntegerCounter == null || _rateIntegerCounter.Length < 4 || _rateDecimal12Counter == null ||
 				_rateDecimal12Counter.Length < 4 || _rateDecimal34Counter == null || _rateDecimal34Counter.Length < 4)

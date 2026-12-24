@@ -21,7 +21,7 @@ namespace Process.Timeline
 
 		public override void OnBehaviourPlay(Playable playable, FrameData info)
 		{
-			if (image.MultiSprites.Count > index)
+			if (image != null && image.MultiSprites != null && index >= 0 && image.MultiSprites.Count > index)
 			{
 				image.ChangeSprite(index);
 			}

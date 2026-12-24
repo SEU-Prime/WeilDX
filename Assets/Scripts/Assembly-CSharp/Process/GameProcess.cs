@@ -377,6 +377,7 @@ namespace Process
 				for (int num11 = 0; num11 < _monitors.Length; num11++)
 				{
 					bool isEntry = Singleton<UserDataManager>.Instance.GetUserData(num11).IsEntry;
+					_monitors[num11].SetMovieMaterial(_gameMovie.GetMaterial(0));
 					_monitors[num11].SetMovieSize(_gameMovie.GetMovieHeight(0), _gameMovie.GetMovieWidth(0));
 					if (isEntry)
 					{
@@ -443,6 +444,8 @@ namespace Process
 				{
 					_sequence = GameSequence.Play;
 					_gameMovie.Play(0);
+					foreach (var panel in _monitors)
+						if (panel != null) panel.SetMovieMaterial(_gameMovie.GetMaterial(0));
 					SoundManager.StartMusic();
 					_startMusic = true;
 				}

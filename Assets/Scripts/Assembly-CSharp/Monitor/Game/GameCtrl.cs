@@ -2195,7 +2195,9 @@ namespace Monitor.Game
 
 		public void SetMovieMaterial(Material material)
 		{
-			if (material == null || material.mainTexture == null)
+			// CRI video may use planar YUV rather than a Unity main texture.
+			if (material == null || (!material.HasProperty("_TextureY") &&
+				(!material.HasProperty("_MainTex") || material.mainTexture == null)))
 			{
 				_movieSprite.enabled = false;
 				if (_movieMaskSprite != null) _movieMaskSprite.enabled = false;
@@ -2203,7 +2205,7 @@ namespace Monitor.Game
 			}
 			_movieSprite.enabled = true;
 			if (_movieMaskSprite != null) _movieMaskSprite.enabled = true;
-			_movieSprite.material = material;
+			_movieSprite.sharedMaterial = material;
 		}
 	}
 }

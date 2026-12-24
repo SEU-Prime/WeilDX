@@ -59,7 +59,7 @@ namespace Monitor.Result
 						_thirdDigit = 10;
 						if (_secondDigit == 0)
 						{
-							_thirdDigit = 10;
+							_secondDigit = 10;
 						}
 					}
 				}
