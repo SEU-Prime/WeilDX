@@ -80,6 +80,11 @@ public sealed class TouchAreaOverlay : MaskableGraphic
         }
         bounds=view;
         if(c.Contact&&!source.Replaying)foreach(var f in source.Fingers.Values)
-            Arc(v,f.Position,Mathf.Max(0,f.Radius-2.5f),f.Radius,0,360,new Color(.2f,.94f,1,.85f),30);
+            {
+                float radius=Mathf.Max(6,f.Radius);
+                Arc(v,f.Position,radius-3f,radius+1f,0,360,new Color(.05f,.10f,.17f,.65f),40);
+                Arc(v,f.Position,radius-2f,radius,0,360,new Color(.36f,.94f,1f,.95f),40);
+                Arc(v,f.Position,0,3f,0,360,Color.white,16);
+            }
     }
 }

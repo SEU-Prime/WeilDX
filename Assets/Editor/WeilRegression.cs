@@ -47,6 +47,26 @@ public static class WeilRegression {
             Check(ok==68,"projected panel centers "+ok+"/68");
             var graphic=TouchAreaOverlay.Create(root.transform,m);
             graphic.rectTransform.sizeDelta=new Vector2(2160,1920);
+            var menu=Resources.Load<UnityEngine.UIElements.VisualTreeAsset>("WeilTouchMenu");
+            var template=Resources.Load<UnityEngine.UIElements.PanelSettings>("AndroidSettingsMenuPanelSettings");
+            Check(menu && template && template.themeStyleSheet,"local menu, theme and panel");
+            var tree=menu.CloneTree();
+            Check(UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Toggle>(tree,"TouchEffectEnabled")!=null &&
+                UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Slider>(tree,"DynamicTouchSizeTurningMultiplier")!=null,"touch toggle + turning slider");
+            int Vertices(){
+                graphic.Refresh();
+                using(var h=new UnityEngine.UI.VertexHelper()){
+                    typeof(TouchAreaOverlay).GetMethod("OnPopulateMesh",BindingFlags.NonPublic|BindingFlags.Instance,null,new[]{typeof(UnityEngine.UI.VertexHelper)},null).Invoke(graphic,new object[]{h});
+                    return h.currentVertCount;
+                }
+            }
+            m.Areas=false;m.Profile.Visible=false;m.Profile.Contact=true;
+            m.Fingers[0]=new CabinetTouchProfile.Finger{Position=new Vector2(540,540),Radius=32};
+            int points=Vertices();
+            m.Fingers[1]=new CabinetTouchProfile.Finger{Position=new Vector2(1620,540),Radius=0};
+            Check(points>0 && Vertices()==points*2,"independent left/right contact circles, regions hidden");
+            m.Profile.Contact=false;Check(Vertices()==0,"contact display off");
+            m.Profile.Contact=true;m.Fingers.Clear();Check(Vertices()==0,"released contacts clear");
             m.Areas=true;m.Profile.Visible=true;m.Profile.Ring=true;
             m.Display[0]=1UL|(1UL<<17);m.Display[1]=8UL|(1UL<<11);
             graphic.Refresh();
