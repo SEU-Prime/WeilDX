@@ -9,10 +9,11 @@ using Input=UnityEngine.Input;
 
 public class SDGBSimulationControls : MonoBehaviour
 {
+    static readonly SgwmInput loginField = new SgwmInput();
     private static bool _showSettings;
     private static float Scale => Mathf.Min(1f, Screen.width/460f, Screen.height/560f);
     public static bool BlocksTouch(Vector2 p) {
-        if(WeilLauncher.Active || modal || Time.frameCount<=closeFrame+1)return true;
+        if(loginField.Visible || WeilLauncher.Active || modal || Time.frameCount<=closeFrame+1)return true;
         if(Hit(p)>=0)return true;
         p/=Scale;
         return (_showSettings && p.x<=440 && p.y<=548);
@@ -43,6 +44,7 @@ public class SDGBSimulationControls : MonoBehaviour
             return;
         }
         if(!keys[0].parent.gameObject.activeSelf)keys[0].parent.gameObject.SetActive(true);
+        if(loginField.Visible){ReleaseKeys();return;}
         UpdateHud();
         if(modal && (Screen.width!=lastWidth||Screen.height!=lastHeight))ResizePanel();
         var bridge=MobileTouchPanelBridge.Instance;
@@ -220,6 +222,7 @@ public class SDGBSimulationControls : MonoBehaviour
 
     private void OnGUI()
     {
+        if(loginField.Visible){loginField.Draw();return;}
         if(modal)return;
         if(fpsOn)GUI.Label(new Rect(Screen.width-110,8,105,28),Mathf.RoundToInt(1f/Mathf.Max(Time.smoothDeltaTime,.001f))+" FPS");
         if(editing && GUI.Button(new Rect(Screen.width/2-90,Screen.height-64,180,54),"SAVE LAYOUT")){editing=false;PlayerPrefs.Save();}
@@ -316,13 +319,14 @@ public class SDGBSimulationControls : MonoBehaviour
         if(!cancelled&&!editing&&hits[i].Contains(pos)){
             if(i==0)ShowPanel(!_showSettings);
             if(i==1)InsertCoin();
+            if(i==1||i==2)loginField.Open();
         }
     }
     void ReleaseKeys(){
         owners.Clear();
         for(int k=0;k<2;k++)InputManager.SetVirtualSelect(k,false);
     }
-    void OnDisable(){ReleaseKeys();editing=false;}
+    void OnDisable(){loginField.Clear();ReleaseKeys();editing=false;}
     void OnApplicationFocus(bool active){if(!active)ReleaseKeys();}
     void UpdateHud(){
         float w=Screen.width,h=Screen.height,s=Mathf.Sqrt(w*h/(1920f*1080));
