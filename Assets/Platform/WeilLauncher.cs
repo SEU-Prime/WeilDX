@@ -66,6 +66,7 @@ public sealed class WeilLauncher:MonoBehaviour{
     delay.RegisterValueChangedCallback(e=>{cfg.Delay=e.newValue;root.Q<Label>("TouchInputDelayFramesValue").text=cfg.Delay+" F";});
     PrepareSections(root);
     info=root.Q<Label>("ResourceManagerStatus");
+    InitResources();
     void Open(string name){
         foreach(var panelName in new[]{"Tabs","TabPanels","SlaveModePanel","ResourceManagerPanel","ReplayLibraryPanel"}){
             bool visible=name==null?(panelName=="Tabs"||panelName=="TabPanels"):name==panelName;
@@ -142,6 +143,7 @@ public sealed class WeilLauncher:MonoBehaviour{
     });
  }
  void Inspect(){
+    ListPacks();
     var path=PlatformPaths.StreamingAssets;
     bool ok=PlatformPaths.IsComplete(path);status.text=ok?"READY":"DATA INCOMPLETE";
  }
@@ -152,7 +154,7 @@ public sealed class WeilLauncher:MonoBehaviour{
     }catch(Exception e){info.text=e.Message;status.text="SAVE FAILED";return false;}
  }
  void Launch(){
-    if(loading||request!=null)return;
+    if(installing||loading||request!=null)return;
     if(!PlatformPaths.IsComplete(PlatformPaths.StreamingAssets)){Inspect();return;}
     if(!Save())return;
     loading=true;status.text="LOADING";
@@ -210,5 +212,165 @@ public sealed class WeilLauncher:MonoBehaviour{
     }catch(Exception e){info.text=e.Message;}
     finally{request=null;Clean();}
  }
+ const string Choice="Weil.ResourcePack";
+ string Packs=>Path.Combine(Application.persistentDataPath,"ResourcePacks");
+ TextField zipPath;
+ bool installing;
+ volatile int completed,total;
+ static readonly System.Collections.Generic.Queue<string> history=new System.Collections.Generic.Queue<string>();
+ [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+ static void StartJournal(){
+    history.Clear();
+    Application.logMessageReceived-=Record;
+    Application.logMessageReceived+=Record;
+ }
+ static void Record(string message,string stack,LogType kind){
+    if(kind==LogType.Log)return;
+    // Only record code identifiers. Never export user messages, arguments, paths or network bodies.
+    string frame="";
+    if(!string.IsNullOrEmpty(stack)){
+        var match=System.Text.RegularExpressions.Regex.Match(stack,@"^[A-Za-z_][A-Za-z_.0-9:+]{1,120}(?= *\()");
+        if(match.Success)frame=match.Value;
+    }
+    if(history.Count>=2000)history.Dequeue();
+    history.Enqueue(DateTime.UtcNow.ToString("O")+" "+kind+" "+frame);
+ }
+ public static string WriteJournal(string dir,bool ready){
+    Directory.CreateDirectory(dir);
+    string file=Path.Combine(dir,"WeilDX-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")+".log");
+    using(var writer=new StreamWriter(new FileStream(file,FileMode.CreateNew,FileAccess.Write))){
+        writer.WriteLine("WeilDX Unity "+Application.unityVersion+" "+Application.platform+" resources="+ready);
+        foreach(var row in history)writer.WriteLine(row);
+    }
+    return file;
+ }
+ void ExportJournal(){
+    try{
+        var file=WriteJournal(Path.Combine(Application.persistentDataPath,"Logs"),PlatformPaths.IsComplete(PlatformPaths.StreamingAssets));
+        status.text="诊断日志："+file;
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.RevealInFinder(file);
+#elif UNITY_STANDALONE_WIN
+        Application.OpenURL(new Uri(Path.GetDirectoryName(file)).AbsoluteUri);
+#endif
+    }catch(Exception e){status.text="导出失败："+e.GetType().Name;}
+ }
+ void InitResources(){
+    zipPath=new TextField("ZIP");
+    zipPath.style.minHeight=34;
+    var list=root.Q<ScrollView>("ResourcePackageList");
+    list.parent.Insert(list.parent.IndexOf(list),zipPath);
+    root.Q<Label>("ResourceManagerHint").text="输入本地 ZIP 路径或选择 Downloads 中的包，再点安装。仅导入 StreamingAssets。";
+    var heading=root.Q(className:"resource-manager-list-heading");
+    heading.Q<Label>(className:"resource-manager-list-title").text="本地资源版本";
+    heading.Q<Label>(className:"resource-manager-list-caption").text="安装后可切换版本，不覆盖原目录。";
+    root.Q<Button>("ExportLogButton").clicked+=ExportJournal;
+    root.Q<Button>("InstallResourceZipButton").clicked+=()=>{
+        if(installing||loading)return;
+        string path=zipPath.value?.Trim().Trim('"');
+#if UNITY_EDITOR
+        if(string.IsNullOrEmpty(path))path=UnityEditor.EditorUtility.OpenFilePanel("选择资源包","","zip");
+#endif
+        if(string.IsNullOrEmpty(path)||!File.Exists(path)){info.text="请选择可读取的本地 ZIP";return;}
+        StartCoroutine(InstallPack(path));
+    };
+ }
+ void ListPacks(){
+    if(installing)return;
+    var list=root.Q<ScrollView>("ResourcePackageList");
+    list.Clear();
+    void Row(string text,Action click){
+        var button=new Button(click){text=text};
+        button.style.minHeight=42;
+        button.style.unityFontDefinition=info.style.unityFontDefinition;
+        list.Add(button);
+    }
+    void Version(string id){
+        string title=id==""?"原始资源":id;
+        Row((PlatformPaths.SelectedPack==id?"● ":"○ ")+title,()=>{
+            if(installing||loading)return;
+            PlayerPrefs.SetString(Choice,id);PlayerPrefs.Save();
+            PlatformPaths.SelectPack();
+            Inspect();
+        });
+    }
+    try{
+        Version("");
+        Directory.CreateDirectory(Packs);
+        foreach(var folder in Directory.GetDirectories(Packs,"pack-*"))
+            if(PlatformPaths.IsComplete(folder))Version(Path.GetFileName(folder));
+        var dir=Path.Combine(Application.persistentDataPath,"Downloads");
+        Directory.CreateDirectory(dir);
+        foreach(var file in Directory.GetFiles(dir,"*.zip"))
+            Row("ZIP  "+Path.GetFileName(file),()=>zipPath.value=file);
+        info.text=PlatformPaths.StreamingAssets;
+    }catch(Exception e){info.text="读取失败："+e.GetType().Name;}
+ }
+ void Progress(){
+    root.Q<Label>("ResourceProgressCompleted").text=completed.ToString();
+    root.Q<Label>("ResourceProgressTotal").text=total.ToString();
+    root.Q<Label>("ResourceProgressPercent").text=(total==0?0:100*completed/total)+"%";
+ }
+ IEnumerator InstallPack(string path){
+    installing=true;completed=total=0;
+    string dir=Packs;
+    info.text="正在检查压缩包…";
+    root.Q("ResourceProgressBar").style.display=DisplayStyle.Flex;
+    var job=System.Threading.Tasks.Task.Run(()=>ExtractPack(path,dir,(n,t)=>{total=t;completed=n;}));
+    while(!job.IsCompleted){Progress();yield return null;}
+    Progress();installing=false;
+    if(job.IsFaulted){info.text="安装失败："+job.Exception.GetBaseException().Message;yield break;}
+    PlayerPrefs.SetString(Choice,job.Result);PlayerPrefs.Save();
+    PlatformPaths.SelectPack();
+    Inspect();
+    info.text="已安装并启用："+job.Result;
+ }
+ public static string ExtractPack(string path,string dir,Action<int,int> progress){
+    string id=Guid.NewGuid().ToString("N");
+    string stage=Path.Combine(dir,".tmp-"+id);
+    string name="pack-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+id.Substring(0,8);
+    Directory.CreateDirectory(stage);
+    try{
+        using(var file=File.OpenRead(path))
+        using(var archive=new System.IO.Compression.ZipArchive(file,System.IO.Compression.ZipArchiveMode.Read)){
+            if(archive.Entries.Count>250000)throw new InvalidDataException("文件数过多");
+            long remaining=32L<<30;
+            var files=new System.Collections.Generic.Dictionary<string,System.IO.Compression.ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
+            foreach(var e in archive.Entries){
+                string rel=e.FullName.Replace('\\','/');
+                if(rel.StartsWith("StreamingAssets/",StringComparison.Ordinal))rel=rel.Substring("StreamingAssets/".Length);
+                else if(rel.StartsWith("Assets/",StringComparison.Ordinal))continue;
+                if(rel.Length==0)continue;
+                foreach(var part in rel.TrimEnd('/').Split('/'))
+                    if(part.Length==0||part=="."||part==".."||part.EndsWith(".")||part.EndsWith(" ")||part.Contains(":")||part.IndexOfAny(Path.GetInvalidFileNameChars())>=0||
+                       System.Text.RegularExpressions.Regex.IsMatch(part,@"(?i)^(con|prn|aux|nul|com\d|lpt\d)(\.|$)"))throw new InvalidDataException("非法路径");
+                if(rel.EndsWith("/"))continue;
+                if(!(rel.StartsWith("A000/",StringComparison.Ordinal)||rel.StartsWith("Table/",StringComparison.Ordinal)||rel=="RomConfig.xml"||rel=="SupportConfig.xml"))continue;
+                if((remaining-=e.Length)<0||files.ContainsKey(rel))throw new InvalidDataException("包过大或路径重复");
+                files.Add(rel,e);
+            }
+            if(!files.ContainsKey("RomConfig.xml")||files["RomConfig.xml"].Length==0)throw new InvalidDataException("缺少 RomConfig.xml");
+            int count=0;
+            var buf=new byte[131072];
+            foreach(var pair in files){
+                string target=Path.Combine(stage,pair.Key);
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                using(var input=pair.Value.Open())
+                using(var output=new FileStream(target,FileMode.CreateNew,FileAccess.Write)){
+                    long left=pair.Value.Length;
+                    int n;
+                    while((n=input.Read(buf,0,buf.Length))>0){
+                        if((left-=n)<0)throw new InvalidDataException("解压超出声明大小");
+                        output.Write(buf,0,n);
+                    }
+                    if(left!=0)throw new InvalidDataException("文件截断");
+                }
+                progress(++count,files.Count);
+            }
+        }
+        if(!PlatformPaths.IsComplete(stage))throw new InvalidDataException("缺少 A000 或 Table");
+        Directory.Move(stage,Path.Combine(dir,name));
+        return name;
+    }finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
+ }
 }
-

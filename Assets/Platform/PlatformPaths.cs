@@ -4,12 +4,27 @@ using UnityEngine;
 
 public static class PlatformPaths
 {
+    static string selectedRoot;
+    public static string SelectedPack {get;private set;} = "";
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    public static void SelectPack()
+    {
+        selectedRoot=null;
+        SelectedPack="";
+        string key=PlayerPrefs.GetString("Weil.ResourcePack","");
+        if(!System.Text.RegularExpressions.Regex.IsMatch(key,"^pack-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}$")) return;
+        string dir=Path.Combine(Application.persistentDataPath,"ResourcePacks",key);
+        if(!IsComplete(dir))return;
+        SelectedPack=key;
+        selectedRoot=dir;
+    }
     public const string StreamingAssetsFolderName = "StreamingAssets";
 
     public static string StreamingAssets
     {
         get
         {
+            if(selectedRoot!=null && IsComplete(selectedRoot))return selectedRoot;
 #if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
             // Mobile: the app bundle/APK is read-only. The 10 GB payload is installed
             // separately under the app's own persistent data directory.
