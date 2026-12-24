@@ -189,9 +189,10 @@ namespace Monitor
 			}
 			_musicInfomation.ViewUpdate();
 			_netIconController.ViewUpdate();
-			_creditContoroller.ViewUpdate();
+			bool waiting2P = monitorIndex == 1 && PleaseWaitMonitor.SecondWaiting;
+			_creditContoroller.ViewUpdate(waiting2P);
 			_operationInformationController.ViewUpdate();
-			_maintenanceInformationController.ViewUpdate();
+			_maintenanceInformationController.ViewUpdate(waiting2P);
 			_userInformation.UpdateTextScroll();
 		}
 

@@ -33,7 +33,7 @@ namespace Monitor.Common
 			_layers[0].Initialize(MaintenanceInfoID.ShowNotice.GetName());
 		}
 
-		public void ViewUpdate()
+		public void ViewUpdate(bool hideClosing = false)
 		{
 			if (!_isActivation)
 			{
@@ -60,7 +60,8 @@ namespace Monitor.Common
 			}
 			else if (Singleton<OperationManager>.Instance.IsClosed())
 			{
-				OpenWatchWindow(MaintenanceInfoID.ShowEndReception);
+				if (hideClosing) CloseWatchWindow();
+				else OpenWatchWindow(MaintenanceInfoID.ShowEndReception);
 			}
 			else if (Singleton<OperationManager>.Instance.IsShowClosingRemainingMinutes())
 			{

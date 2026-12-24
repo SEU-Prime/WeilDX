@@ -130,8 +130,12 @@ namespace Monitor
 
 		private int _minutes;
 
-		public override void Initialize(int monIndex, bool isActive)
-		{
+		private static PleaseWaitMonitor second;
+        public static bool SecondWaiting => second != null && second.Main != null && second.Main.gameObject.activeInHierarchy;
+
+        public override void Initialize(int monIndex, bool isActive)
+        {
+            if (monIndex == 1) second = this;
 			base.Initialize(monIndex, isActive);
 			foreach (Image image in GetComponentsInChildren<Image>(true))
 			{
@@ -188,7 +192,7 @@ namespace Monitor
 			{
 				if (image.name == "Image1_Add") image.enabled = false;
 			}
-			_maintenanceInformationController.ViewUpdate();
+			_maintenanceInformationController.ViewUpdate(monitorIndex == 1 && SecondWaiting);
 		}
 
 		public void SetRainbow(int minutes, int seconds)

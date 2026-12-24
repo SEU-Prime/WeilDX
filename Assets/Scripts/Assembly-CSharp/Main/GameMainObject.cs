@@ -65,7 +65,8 @@ namespace Main
 			if (Object.FindObjectOfType<SDGBSimulationControls>() == null) { GameObject sim = new GameObject("SDGBSimulationControls"); Object.DontDestroyOnLoad(sim); sim.AddComponent<SDGBSimulationControls>(); }
 			Singleton<SystemConfig>.Instance.initialize();
 			UnityEngine.Debug.Log("[SDGBDEBUG] StreamingRoot=" + PlatformPaths.StreamingAssets + " complete=" + PlatformPaths.IsComplete(PlatformPaths.StreamingAssets));
-			if (!Singleton<MAI2System.SystemConfig>.Instance.config.IsAutoPlay) { Process.Entry.TryAime.TestAimeId = 10000000u; } else { Process.Entry.TryAime.TestAimeId = 0u; }
+			// Only EntryAgingProcess may opt into a simulated card.
+			Process.Entry.TryAime.TestAimeId = 0u;
 			InitializeCriGameObject();
 			SingletonStateMachine<AmManager, AmManager.EState>.Instance.Initialize();
 			SingletonStateMachine<AmManager, AmManager.EState>.Instance.InitializeForSimulation();

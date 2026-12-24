@@ -59,13 +59,13 @@ public class AssetBundleManager
 	{
 		if (manifest != null)
 		{
-			queue = new Queue<string>(manifest.GetAllAssetBundles());
-			totalNumber = queue.Count;
-			for (int i = 0; i < 16; i++)
-			{
-				coroutineObject.StartCoroutine(LoadAssetBundleAsync(queue, OnSucess));
-			}
-			coroutineObject.StartCoroutine(CheckAllLoadEnded(queue));
+			// Loading all 46k+ image bundles before the entry screen makes startup
+			// take many minutes (and can stall on a single delayed request). Keep
+			// the manifest only and load each bundle on first use instead.
+			queue = new Queue<string>();
+			totalNumber = 0;
+			progress = 1f;
+			isDone = true;
 			return;
 		}
 		throw new Exception("Manifestが存在していません");
@@ -105,35 +105,67 @@ public class AssetBundleManager
 		}
 	}
 
-	public T LoadAsset<T>(string assetPath) where T : UnityEngine.Object
+	private AssetBundle LoadIndexedBundle(string bundleName)
+    {
+        if (cacheAssetBundleDic.TryGetValue(bundleName, out var cached) && cached != null)
+            return cached;
+        string path = Singleton<OptionDataManager>.Instance.GetAssetBundlePath(bundleName);
+        if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
+        var loaded = AssetBundle.LoadFromFile(path);
+        if (loaded != null) cacheAssetBundleDic[bundleName] = loaded;
+        return loaded;
+    }
+
+    private AssetBundle GetOrLoadAssetBundle(string assetPath)
+    {
+        // The index and manifest use .ab; the internal object keeps its original extension.
+        string key = Path.ChangeExtension(assetPath.Replace((char)92,'/'), ".ab").ToLowerInvariant();
+        if (cacheAssetBundleDic.TryGetValue(key, out var cached) && cached != null)
+            return cached;
+        if (manifest != null)
+        {
+            foreach (string dependency in manifest.GetAllDependencies(key))
+                if (LoadIndexedBundle(dependency) == null)
+                    Debug.LogWarning("[Weil] Missing dependency: " + dependency);
+        }
+        var result = LoadIndexedBundle(key);
+        if (result == null) result = LoadIndexedBundle(assetPath + ".ab");
+        if (result == null) Debug.LogWarning("[Weil] Missing bundle: " + key);
+        return result;
+    }
+
+    public T LoadAsset<T>(string assetPath) where T : UnityEngine.Object
 	{
 		string name = "Assets/" + ProjectPrefs.GetString("AssetBundleRootDirectory") + assetPath;
-		string text = assetPath.ToLower();
-		string extension = Path.GetExtension(text);
-		text = text.Replace(extension, string.Empty);
-		if (cacheAssetBundleDic.ContainsKey(text))
+		AssetBundle bundle = GetOrLoadAssetBundle(assetPath);
+		if (bundle == null)
 		{
-			T result = cacheAssetBundleDic[text].LoadAsset<T>(name);
-			if (result == null)
+			return null;
+		}
+		T result = bundle.LoadAsset<T>(name);
+		if (result == null)
+		{
+			foreach (string assetName in bundle.GetAllAssetNames())
 			{
-				foreach (string assetName in cacheAssetBundleDic[text].GetAllAssetNames())
+				if (string.Equals(assetName, name, System.StringComparison.OrdinalIgnoreCase))
 				{
-					if (string.Equals(assetName, name, System.StringComparison.OrdinalIgnoreCase))
-					{
-						result = cacheAssetBundleDic[text].LoadAsset<T>(assetName);
-						UnityEngine.Debug.Log("[SDGBDEBUG] ABCASE " + name + " -> " + assetName + " result=" + (result != null));
-						break;
-					}
+					result = bundle.LoadAsset<T>(assetName);
+					UnityEngine.Debug.Log("[SDGBDEBUG] ABCASE " + name + " -> " + assetName + " result=" + (result != null));
+					break;
 				}
 			}
-			return result;
 		}
-		return null;
+		return result;
 	}
 
 	public AssetBundleRequest LoadAssetAsync<T>(string assetPath) where T : UnityEngine.Object
 	{
 		string name = "Assets/" + ProjectPrefs.GetString("AssetBundleRootDirectory") + assetPath;
-		return cacheAssetBundleDic[assetPath].LoadAssetAsync<T>(name);
+		AssetBundle bundle = GetOrLoadAssetBundle(assetPath);
+		if (bundle == null)
+		{
+			return null;
+		}
+		return bundle.LoadAssetAsync<T>(name);
 	}
 }

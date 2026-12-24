@@ -38,9 +38,9 @@ namespace Monitor
 			SetCredits(SingletonStateMachine<AmManager, AmManager.EState>.Instance.Credit.NowCredit, SingletonStateMachine<AmManager, AmManager.EState>.Instance.Credit.Remain, SingletonStateMachine<AmManager, AmManager.EState>.Instance.Credit.CoinToCredit);
 		}
 
-		public void ViewUpdate()
+		public void ViewUpdate(bool hideFreePlay = false)
 		{
-			if (Sequence.IsTest)
+			if (Sequence.IsTest || (hideFreePlay && _freePlayMode))
 			{
 				DispOn(flag: false);
 				return;

@@ -91,7 +91,20 @@ namespace Process.Entry.State
 			_mode = new ProcEnum<ProcMode>(base.ResetResponse);
 		}
 
-		public override void Init(params object[] args)
+		private int previewGeneration;
+
+        public override void Term()
+        {
+            ++previewGeneration;
+            base.Term();
+        }
+
+        private bool PreviewCurrent(int ticket)
+        {
+            return ticket == previewGeneration && Monitors.All(m => m != null);
+        }
+
+        public override void Init(params object[] args)
 		{
 			SingletonStateMachine<AmManager, AmManager.EState>.Instance.AimeReader.EnableRead(flag: false);
 			switch ((InitType)args[0])
@@ -140,8 +153,10 @@ namespace Process.Entry.State
 			case ProcMode.GetUserPreview:
 				_isConvert = false;
 				Process.IsTimeCounting(isTimeCount: false);
+				int ticket = ++previewGeneration;
 				PacketHelper.StartPacket(new PacketGetUserPreview(UserID.ToUserID(_aimeId), _authKey, _token, delegate(ulong id, UserPreviewResponseVO vo)
 				{
+					if (!PreviewCurrent(ticket)) return;
 					Process.IsTimeCounting(isTimeCount: true);
 					if (vo.errorId != 0)
 					{
@@ -275,6 +290,7 @@ namespace Process.Entry.State
 					}
 				}, delegate
 				{
+					if (!PreviewCurrent(ticket)) return;
 					Process.IsTimeCounting(isTimeCount: true);
 					OpenMonitorScreens(ScreenType.WindowGeneral, WindowMessageID.NetworkError, true);
 					_mode.Mode = ProcMode.Error;
