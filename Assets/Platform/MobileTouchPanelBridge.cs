@@ -55,7 +55,7 @@ public sealed class MobileTouchPanelBridge : MonoBehaviour
             long changed=File.Exists(path)?File.GetLastWriteTimeUtc(path).Ticks:0;
             if(!force && changed==stamp)return;
             var next=CabinetTouchProfile.Parse(changed==0?Array.Empty<string>():File.ReadAllLines(path));
-            Profile=next;stamp=changed;delay.Clear();Fingers.Clear();
+            ClearMapping();Profile=next;stamp=changed;delay.Clear();Fingers.Clear();
             Status=changed==0?"Defaults (no maiconf.ini)":"Input profile loaded";
             UnityEngine.Debug.Log("[SDGBTOUCH] radius="+next.Radius+" dynamic="+next.Dynamic+" ring="+next.Ring+" visible="+next.Visible+" delay="+next.Delay);
         }catch(Exception e){Status="Config: "+e.Message;}
@@ -70,10 +70,25 @@ public sealed class MobileTouchPanelBridge : MonoBehaviour
     }
     void OnDisable(){ResetContacts();}
     void ResetContacts(){
-        Fingers.Clear();delay.Clear();counter++;
+        ClearMapping();Fingers.Clear();delay.Clear();counter++;
         for(uint i=0;i<2;i++)InputManager.SetNewTouchPanel(i,0,counter);
     }
 
+    // Count the end position of each distinct contact, not intermediate samples of its swept disc.
+    readonly int[] firstMask=new int[2], doubleMask=new int[2], pendingMask=new int[2], heldMask=new int[2];
+    public void AddContact(int player,int areas){
+        doubleMask[player]|=firstMask[player]&areas&255;
+        firstMask[player]|=areas&255;
+    }
+    public void ReadTwoFinger(int player,out int held,out int down){
+        held=Profile.TwoFinger?pendingMask[player]:0;
+        down=held&~heldMask[player];
+        heldMask[player]=held;
+        pendingMask[player]=Profile.TwoFinger?doubleMask[player]:0;
+    }
+    void ClearMapping(){
+        for(int i=0;i<2;i++)firstMask[i]=doubleMask[i]=pendingMask[i]=heldMask[i]=0;
+    }
     void Sample(int id,Vector2 position,bool begin,bool finish,Rect view){
         if(begin||finish)Fingers.Remove(id);
         if(finish||!view.Contains(position)||SDGBSimulationControls.BlocksTouch(position))return;
@@ -88,6 +103,7 @@ public sealed class MobileTouchPanelBridge : MonoBehaviour
         MouseTouchPanel panel=InputManager.MouseTouchPanel[player];
         if(!panel)return;
         int steps=Mathf.Clamp(Mathf.CeilToInt(Vector2.Distance(old,position)/Mathf.Max(8f,radius)),1,24);
+        int finalAreas=0;
         for(int j=1;j<=steps;j++){
             float t=(float)j/steps;
             Vector2 p=Vector2.Lerp(old,position,t);
@@ -97,15 +113,20 @@ public sealed class MobileTouchPanelBridge : MonoBehaviour
             for(int k=0;k<(r>0?9:1);k++){
                 var q=p;
                 if(k>0){float a=(k-1)*Mathf.PI*.25f;q+=r*new Vector2(Mathf.Cos(a),Mathf.Sin(a));}
-                if(panel.IsInside(q,out var area)&&(int)area>=0&&(int)area<34)masks[player]|=1UL<<(int)area;
+                if(panel.IsInside(q,out var area)&&(int)area>=0&&(int)area<34){
+                    masks[player]|=1UL<<(int)area;
+                    if(j==steps && (int)area<8)finalAreas|=1<<(int)area;
+                }
             }
         }
+        if(Profile.TwoFinger)AddContact(player,finalAreas);
     }
 
     void Update(){
         float now=Time.unscaledTime;
         if(now>=nextCheck){nextCheck=now+1;Reload(false);}
         masks[0]=masks[1]=0;
+        for(int i=0;i<2;i++)firstMask[i]=doubleMask[i]=0;
         var camera=Camera.main;
         if(camera){
             Rect view=camera.pixelRect;

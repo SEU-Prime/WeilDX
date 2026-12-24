@@ -6,6 +6,9 @@ Unity 6000.5.9f1 · 源码快照（非官方维护版）
 
 ## 当前改动
 
+- 新增可选启动器入口、四页设置导航和资源管理等子页面。保留界面不代表所有选项已实现。下载校验代码只经过本地样本测试，未验证远端下载、安装或联网登录。
+- 1P / 2P 长按分别映射 Select，同区双指映射可在设置开启；刷卡仅显示图标。
+
 - 双屏等比显示，窗口尺寸改变时刷新触控区域，过滤黑边输入。
 - 接入 LuoMi 1.7 触控参数、速度和转向响应、触环显示及双人回放触点层。回放只显示，不向实时触控注入按键。
 - 上屏数字缺少引用时重新绑定；游客普通谱面按 101.0000% 减去实际损失显示；结算页单独处理显示。
@@ -51,6 +54,10 @@ Workspace/
 ### 4. 编辑器启动
 Unity Hub → Add → 选择 GameProject。首次导入等待编译结束，先处理第一条红色编译错误。保存当前场景，再选 **SDGB → Temporary local guest**，这会打开 Startup 场景进入 Play。游客确认页可按 Enter。退出 Play 后用 **SDGB → Restore normal entry** 取消临时游客设置。正式联网依赖未随仓库提供。
 
+**可选启动器**：须自备匹配的 UI 文件与图标，包含 `Assets/Resources/WeilLauncher/Launcher.uxml`、同目录样式、字体和 brightness_medium，另需上述游戏菜单资源、`Resources/Fonts/NotoSansSC-Bold.ttf` 和 `Resources/AndroidSimulationControls`。这些文件不随源码发布。没有它们请直接使用原 Startup 场景。
+
+准备好后，先备份 Build Settings，关闭编辑器，用下方相同的路径变量运行 `& $unity -batchmode -quit -projectPath $project -executeMethod WeilLaunchSetup.Create`，创建启动器场景并加入构建列表。再打开编辑器，选择 **SDGB → Launch WeilDX**，点击 START 进入 Startup。
+
 也可以在关闭同工程的编辑器后用 PowerShell 启动（替换示例路径）：
 ```powershell
 $unity = 'C:/Unity/6000.5.9f1/Editor/Unity.exe'
@@ -59,10 +66,10 @@ $project = 'D:/Workspace/GameProject'
 ```
 
 ### 5. 部署独立运行版本
-在 File → Build Profiles 选择平台，检查 Startup 是首个启用场景、原工程所需场景齐全且原生插件支持目标架构，再 Build 到工程外的空目录。Windows 优先读取可执行文件旁的 StreamingAssets；Android/iOS 读取应用的 `Application.persistentDataPath/StreamingAssets`，通过有权限的部署工具放入数据后再启动。编辑器游客菜单不包含在独立包里。以上为部署说明，并非手机实测结果。
+在 File → Build Profiles 选择平台，直接启动时检查 Startup 是首个启用场景；启用启动器时按 WeilLauncher、Startup 排列，确认两者均已启用、原工程所需场景齐全且原生插件支持目标架构，再 Build 到工程外的空目录。Windows 优先读取可执行文件旁的 StreamingAssets；Android/iOS 读取应用的 `Application.persistentDataPath/StreamingAssets`，通过有权限的部署工具放入数据后再启动。编辑器游客菜单不包含在独立包里。以上为部署说明，并非手机实测结果。
 
 ### 6. 操作和排错
-- F8 切换触点；F10 或 SETTINGS 打开设置。只看触点时打开「显示触点」，关闭「显示触摸分区」。保存后重启检查配置。
+- F8 切换触点；F10 或左上角菜单打开设置。关闭设置后重启检查配置。
 - 缺少菜单：检查 UXML、面板和主题依赖。紫色材质：检查 Shader 编译日志、名称及原 GUID。启动无数据：检查目录层级和资源版本。
 - 回退时恢复备份的源码、着色器和 .meta，不覆盖个人数据。
 

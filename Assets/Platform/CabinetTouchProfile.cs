@@ -10,7 +10,7 @@ public sealed class CabinetTouchProfile
     public float Radius=32, GrowMs=80, SpeedMultiplier=1.25f, TurnMultiplier=1.25f;
     public float FullCm=70, FullHeight=2.4f, MinSegment=12, Window=.35f, Threshold=100, Rise=32, Fall=12;
     public float Expansion=60, Safety=10;
-    public bool Dynamic, Motion=true, Grow=true, Ring=true, Visible, Contact=true;
+    public bool TwoFinger, Dynamic, Motion=true, Grow=true, Ring=true, Visible, Contact=true;
     public int Delay;
     public static string ConfigPath {
         get {
@@ -56,7 +56,7 @@ public sealed class CabinetTouchProfile
             Threshold=Read(d+"TurningThresholdDegrees",100,15,180),Rise=Read(d+"SpeedRiseSharpness",32,1,80),
             Fall=Read(d+"SpeedFallSharpness",12,1,80),Expansion=Read("TouchRingExpansion",60,0,512),
             Safety=Read("TouchRingSafety",10,0,256),Ring=Flag("TouchRingEnabled",true),
-            Visible=Flag("TouchRingVisible",false),Contact=Flag("TouchEffectEnabled",!Flag("HideTouchCircle",false)),
+            TwoFinger=Flag("TwoFingerButtonMapping",false),Visible=Flag("TouchRingVisible",false),Contact=Flag("TouchEffectEnabled",!Flag("HideTouchCircle",false)),
             Delay=(int)Read("TouchInputDelayFrames",0,0,10)
         };
     }
@@ -66,7 +66,7 @@ public sealed class CabinetTouchProfile
         var values=new Dictionary<string,string>(Eq) {
             ["DynamicTouchSize"]=Dynamic?"1":"0",["DynamicTouchMotionEnabled"]=Motion?"1":"0",
             ["TouchRingVisible"]=Visible?"1":"0",["TouchRingEnabled"]=Ring?"1":"0",
-            ["TouchEffectEnabled"]=Contact?"1":"0",["TouchGrowEnabled"]=Grow?"1":"0",
+            ["TwoFingerButtonMapping"]=TwoFinger?"1":"0",["TouchEffectEnabled"]=Contact?"1":"0",["TouchGrowEnabled"]=Grow?"1":"0",
             ["TouchRadius"]=Radius.ToString(CultureInfo.InvariantCulture),
             ["TouchInputDelayFrames"]=Delay.ToString(CultureInfo.InvariantCulture)
         };

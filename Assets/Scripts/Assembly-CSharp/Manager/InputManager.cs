@@ -590,7 +590,21 @@ namespace Manager
 			}
 		}
 
-		public static void UpdateAmInput()
+		private static readonly bool[] virtualSelect = new bool[2];
+        public static void SetVirtualSelect(int player,bool pressed)
+        {
+            if(pressed && !virtualSelect[player]){
+                RawPlayerButtonDown[player,(int)ButtonSetting.Select]=true;
+                RawPlayerButtonPush[player,(int)ButtonSetting.Select]=true;
+            }
+            virtualSelect[player]=pressed;
+        }
+        public static void PulseVirtualSystem(SystemButtonSetting key)
+        {
+            RawSystemButtonDown[(int)key]=RawSystemButtonPush[(int)key]=true;
+        }
+
+        public static void UpdateAmInput()
 		{
 			for (int i = 0; i < 2; i++)
 			{
@@ -646,9 +660,15 @@ namespace Manager
 			}
 			for (int num5 = 0; num5 < 2; num5++)
 			{
-				for (int num6 = 0; num6 < 9; num6++)
+				int held=0,down=0;
+                var mobile=MobileTouchPanelBridge.Instance;
+                if(mobile && mobile.isActiveAndEnabled)mobile.ReadTwoFinger(num5,out held,out down);
+                for (int num6 = 0; num6 < 9; num6++)
 				{
-					GameButtonPush[1, num5, num6] = RawPlayerButtonPush[num5, num6];
+					RawPlayerButtonPush[num5,num6]|=(held&(1<<num6))!=0;
+                    RawPlayerButtonDown[num5,num6]|=(down&(1<<num6))!=0;
+                    if(num6==(int)ButtonSetting.Select) RawPlayerButtonPush[num5,num6] |= virtualSelect[num5];
+                    GameButtonPush[1, num5, num6] = RawPlayerButtonPush[num5, num6];
 					GameButtonDown[1, num5, num6] = RawPlayerButtonDown[num5, num6];
 					PlayerButtonPush[num5, num6] = RawPlayerButtonPush[num5, num6];
 					PlayerButtonDown[num5, num6] = RawPlayerButtonDown[num5, num6];

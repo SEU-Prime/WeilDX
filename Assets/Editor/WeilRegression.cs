@@ -113,6 +113,18 @@ public static class WeilRegression {
         Check(config.RingMask(view,0,hit,10)==1 && config.RingMask(view,1,hit,10)==0 &&
             config.RingMask(view,0,p+Vector2.up*550,10)==0 && config.RingMask(view,0,new Vector2(0,2),20)==0,"ring A1 / player isolation / safety / letterbox");
         var m=root.AddComponent<MobileTouchPanelBridge>();
+        var title=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/process/plinformation/PlInformationProcess.prefab").GetComponentsInChildren<UnityEngine.UI.Image>(true).First(z=>z.name=="AttentionText");
+        var uv=UnityEngine.Sprites.DataUtility.GetOuterUV(title.sprite);
+        Check(title.sprite.rect.width==598 && title.sprite.rect.height==94 && uv.x<.001f && uv.z>.999f,"AttentionText "+title.sprite.rect+" UV="+uv);
+        m.Profile.TwoFinger=true;
+        m.AddContact(0,3);m.AddContact(1,2);
+        m.ReadTwoFinger(0,out int held,out int down);m.ReadTwoFinger(0,out held,out down);
+        Check(held==0 && down==0,"one finger per player no external press");
+        m.AddContact(0,2);m.ReadTwoFinger(0,out held,out down);
+        Check(held==0,"two-finger deferred");
+        m.ReadTwoFinger(0,out held,out down);Check(held==2&&down==2,"two-finger same area edge");
+        m.ReadTwoFinger(0,out held,out down);Check(held==2&&down==0,"held no retrigger");
+        m.Profile.TwoFinger=false;m.ReadTwoFinger(0,out held,out down);Check(held==0&&down==0,"mapping off clears");
         Check(m.Delayed(new F(0,1,2),2).Left==0 && m.Delayed(new F(1,0,0),2).Right==0 &&
               m.Delayed(default,2).Right==2 && m.Delayed(default,2).Left==0 && m.Delayed(new F(2,4,0),0).Left==4,"two-frame FIFO, release and delay reset");
         string replay=Environment.GetEnvironmentVariable("WEIL_REPLAY_FIXTURE");

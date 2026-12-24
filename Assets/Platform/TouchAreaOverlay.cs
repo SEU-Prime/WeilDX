@@ -81,10 +81,112 @@ public sealed class TouchAreaOverlay : MaskableGraphic
         bounds=view;
         if(c.Contact&&!source.Replaying)foreach(var f in source.Fingers.Values)
             {
-                float radius=Mathf.Max(6,f.Radius);
-                Arc(v,f.Position,radius-3f,radius+1f,0,360,new Color(.05f,.10f,.17f,.65f),40);
-                Arc(v,f.Position,radius-2f,radius,0,360,new Color(.36f,.94f,1f,.95f),40);
-                Arc(v,f.Position,0,3f,0,360,Color.white,16);
+                float reach=Mathf.Max(1,f.Radius)*TouchGlowReachInRadii;
+                int start=v.currentVertCount;
+                for(int j=0;j<4;j++){
+                    Vector2 u=new Vector2(j%2,j/2);
+                    Vector2 pos=f.Position+(u*2-Vector2.one)*reach;
+                    pos.x=Mathf.Clamp(pos.x,view.xMin,view.xMax);
+                    pos.y=Mathf.Clamp(pos.y,view.yMin,view.yMax);
+                    u=(pos-f.Position)/(2*reach)+Vector2.one*.5f;
+                    v.AddVert(pos+origin,Color.white,u*.988f+Vector2.one*.006f);
+                }
+                v.AddTriangle(start,start+2,start+1);v.AddTriangle(start+1,start+2,start+3);
             }
     }
+    public override Texture mainTexture=>GetTouchGlowTexture(true);
+	private static readonly Texture2D[] touchGlowTextures = new Texture2D[2];
+	private const int TouchGlowTextureSize = 256;
+	private const float TouchGlowBandRatio = 0.33f;
+	private const float TouchGlowOnsetRatio = 0.18f;
+	private const float TouchGlowFalloffRatio = 0.68f;
+	private const float TouchGlowFalloffPower = 1.9f;
+	private const float TouchGlowRimAlpha = 0.78f;
+	private const float TouchGlowRimWiden = 1.35f;
+	private const float TouchGlowTailInBand = 1.64f;
+	internal static float TouchGlowReachInRadii
+	{
+		get
+		{
+			return 1f + TouchGlowTailInBand * TouchGlowBandRatio;
+		}
+	}
+
+	/// <summary>
+	/// The touch indicator: hollow to the hit circle, then a soft outward halo.
+	/// The shape is normalised by the contact radius, so one texture is correct
+	/// for every TouchRadius and dynamic-size multiplier, and stays sharp because
+	/// it is generated at the size it is drawn at.
+	/// </summary>
+	/// <param name="rim">
+	/// Bakes a dark halo under the white glow. White alone disappears on a bright
+	/// chart; black over a dark screen is imperceptible, so this is safe to leave on.
+	/// </param>
+	internal static Texture2D GetTouchGlowTexture(bool rim)
+	{
+		int cacheIndex = rim ? 1 : 0;
+		if (touchGlowTextures[cacheIndex] != null)
+		{
+			return touchGlowTextures[cacheIndex];
+		}
+
+		const int textureSize = TouchGlowTextureSize;
+		float half = (textureSize - 1) * 0.5f;
+		Texture2D texture = new Texture2D(textureSize, textureSize, TextureFormat.ARGB32, false);
+		texture.name = rim ? "TouchGlowRim" : "TouchGlow";
+		texture.wrapMode = TextureWrapMode.Clamp;
+		texture.filterMode = FilterMode.Bilinear;
+		Color32[] pixels = new Color32[textureSize * textureSize];
+		for (int y = 0; y < textureSize; y++)
+		{
+			float dy = y - half;
+			for (int x = 0; x < textureSize; x++)
+			{
+				float dx = x - half;
+				float radiusInRadii = Mathf.Sqrt(dx * dx + dy * dy) / half * TouchGlowReachInRadii;
+				float band = Mathf.Max(0f, radiusInRadii - 1f) / TouchGlowBandRatio;
+				float glow = EvaluateTouchGlowProfile(band);
+				float alpha = glow;
+				// Stored as white at alpha `glow` over black at alpha `rimAlpha`,
+				// collapsed into one layer: the grey channel is the white fraction
+				// and the leftover alpha lets the screen show through.
+				float white = 1f;
+				if (rim)
+				{
+					float rimAlpha = TouchGlowRimAlpha * EvaluateTouchGlowProfile(band / TouchGlowRimWiden);
+					float total = glow + rimAlpha * (1f - glow);
+					white = total > 0.0001f ? glow / total : 1f;
+					alpha = total;
+				}
+				byte grey = (byte)Mathf.Clamp(Mathf.RoundToInt(white * 255f), 0, 255);
+				pixels[y * textureSize + x] = new Color32(
+					grey,
+					grey,
+					grey,
+					(byte)Mathf.Clamp(Mathf.RoundToInt(alpha * 255f), 0, 255));
+			}
+		}
+		pixels[0]=Color.white; // solid region UV
+        texture.SetPixels32(pixels);
+		texture.Apply(false, false);
+		touchGlowTextures[cacheIndex] = texture;
+		return texture;
+	}
+
+	/// <summary>
+	/// The radial profile of the glow, as a function of distance past the hit
+	/// circle in units of the glow band. Squared onset means alpha and its slope
+	/// are both zero at the hit circle, so the inner edge is crisp without
+	/// aliasing and nothing about the outer falloff can band.
+	/// </summary>
+	private static float EvaluateTouchGlowProfile(float band)
+	{
+		if (band <= 0f)
+		{
+			return 0f;
+		}
+		float onset = band / TouchGlowOnsetRatio;
+		return (1f - Mathf.Exp(-onset * onset))
+			* Mathf.Exp(-Mathf.Pow(band / TouchGlowFalloffRatio, TouchGlowFalloffPower));
+	}
 }
